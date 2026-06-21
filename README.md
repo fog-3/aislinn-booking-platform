@@ -41,7 +41,7 @@ This project is built using a modern, scalable monorepo architecture.
 
 ---
 
-## 📂 Repository Structure (Monorepo)
+## Repository Structure (Monorepo)
 
 ```text
 aislinn-rentals/
@@ -71,7 +71,7 @@ aislinn-rentals/
 
 1. **Clone the repository:**
 ```bash
-git clone [https://github.com/yourusername/aislinn-rentals.git](https://github.com/yourusername/aislinn-rentals.git)
+git clone https://github.com/fog-3/aislinn-booking-platform.git
 cd aislinn-rentals
 ```
 
@@ -94,24 +94,11 @@ cd backend
 cd ../frontend
 npm install
 npm run dev
-
 ```
-
 
 5. **Access the App:**
 * Public Facing: `http://localhost:5173`
 * Admin Dashboard: `http://localhost:5173/admin`
 * API Backend: `http://localhost:8080/api/v1/...`
 
-
-
----
-
 *Designed and developed by Fernando Osuna Granados.*
-
-```
-
-***
-
-### A Quick Tip Before You Push
-When you set up your project locally, create a `docker-compose.yml` at the absolute root of the project that just spins up a PostgreSQL image. That way, anyone reviewing your code (or you, working from a different machine) can just run `docker-compose up` and immediately start working on the Spring Boot code without having to install Postgres manually.
