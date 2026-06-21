@@ -9,14 +9,58 @@
 
 ## Backend Folder Structure (Spring Boot)
 Copilot should organize the Java source code into the following package structure to maintain separation of concerns:
-- `controllers`: REST API endpoints (divided into `public` and `admin`).
-- `services`: Business logic and transactional operations.
-- `repositories`: Spring Data JPA interfaces.
-- `models`: JPA Entities.
-- `dtos`: Data Transfer Objects for requests and responses.
-- `security`: JWT filters, authentication configuration, and CORS.
-- `exceptions`: Custom exception classes and the Global Exception Handler.
-- `config`: Application configuration (e.g., Database Seeder).
+```text
+src/
+├── main/
+│   ├── java/
+│   │   └── com/aislinnrentals/api/
+│   │       ├── AislinnRentalsApplication.java     # Main entry point
+│   │       │
+│   │       ├── config/                            
+│   │       │   ├── OpenApiConfig.java             # Swagger/OpenAPI docs
+│   │       │   └── DatabaseSeeder.java            # Initializes first admin user
+│   │       │
+│   │       ├── security/                          
+│   │       │   ├── SecurityConfig.java            # Security rules & CORS
+│   │       │   ├── JwtAuthenticationFilter.java   # JWT interceptor
+│   │       │   ├── JwtTokenProvider.java          # Token generation/validation
+│   │       │   └── CustomUserDetailsService.java  # Loads admin from DB
+│   │       │
+│   │       ├── controller/                        
+│   │       │   ├── AuthController.java            # Login & OTP Password Reset
+│   │       │   ├── PublicController.java          # Public API routes
+│   │       │   └── AdminController.java           # Protected API routes
+│   │       │
+│   │       ├── service/                           
+│   │       │   ├── AuthService.java               # Auth & OTP logic
+│   │       │   ├── ApartmentService.java
+│   │       │   └── BookingService.java            # Handles transaction splitting
+│   │       │
+│   │       ├── repository/                        
+│   │       │   ├── ApartmentRepository.java       
+│   │       │   └── PasswordResetTokenRepository.java
+│   │       │
+│   │       ├── model/                             
+│   │       │   ├── AdminUser.java
+│   │       │   ├── PasswordResetToken.java
+│   │       │   └── ...
+│   │       │
+│   │       ├── dto/                               
+│   │       │   ├── request/                       
+│   │       │   │   ├── LoginRequest.java
+│   │       │   │   └── OtpVerificationRequest.java
+│   │       │   └── response/                      
+│   │       │       ├── TokenResponse.java
+│   │       │       └── ApiError.java
+│   │       │
+│   │       └── exception/                         
+│   │           ├── ResourceNotFoundException.java
+│   │           ├── UnauthorizedException.java
+│   │           └── GlobalExceptionHandler.java    # @ControllerAdvice
+│   │
+│   └── resources/
+│       └── application.properties
+```
 
 ## 4. Application Initialization (The "Chicken & Egg" Problem)
 To solve the issue of the initial administrator login, the system must include a Database Seeder.
@@ -148,7 +192,55 @@ Allows a guest to submit a direct review. Status defaults to `PENDING` (hidden u
 
 ---
 
-## 2. Admin Endpoints (Protected)
+## 2. Authentication & Recovery (Publicly Accessible)
+
+### POST `/api/v1/public/auth/login`
+Authenticates the administrator. (Moved from Admin to Public, as the user does not have a token yet).
+- **Request Body:** 
+```json
+{ 
+  "email": "admin@example.com", 
+  "password": "password123" 
+}
+```
+
+* **Response (200 OK):** 
+```json
+{
+"token": "eyJhbGciOi..."
+}
+```
+
+### POST `/api/v1/public/auth/forgot-password`
+Initiates the password recovery process. Generates a 6-digit OTP, saves it to `password_reset_tokens` with an 8-minute expiration, and triggers an email to the admin.
+- **Request Body:**
+```json
+{
+  "email": "admin@example.com"
+}
+```
+
+* **Response:** `202 Accepted`. *(Security Note: Always return 202 even if the email is not found in the DB, to prevent malicious users from scanning for valid email addresses).*
+
+### POST `/api/v1/public/auth/reset-password`
+
+Verifies the OTP and updates the admin's password if valid. The backend must immediately delete the OTP record from the database upon a successful reset.
+
+* **Request Body:**
+
+```json
+{
+  "email": "admin@example.com",
+  "otpCode": "849201",
+  "newPassword": "NewSecurePassword123!"
+}
+```
+
+* **Response:** `200 OK`. Returns `400 Bad Request` if the OTP is invalid or expired.
+
+---
+
+## 3. Admin Endpoints (Protected)
 
 ### POST `/api/v1/admin/auth/login`
 
@@ -245,7 +337,7 @@ Approves a pending comment, switching its status to `APPROVED` so it renders pub
 
 ---
 
-## 3. Global Exception Handling
+## 4. Global Exception Handling
 The application must use a `@RestControllerAdvice` to intercept errors and return a standardized JSON response. 
 
 ### Standard Error Format
@@ -278,3 +370,9 @@ Copilot must create the following custom exception classes and map them to their
 3. Implement the `@RestControllerAdvice` global exception handler first, ensuring the exact JSON error format is used.
 4. Secure all paths containing `/admin/` using Spring Security filter chain configurations.
 5. Create the `CommandLineRunner` seeder to initialize the primary admin account.
+### Naming Conventions
+- **Database:** Tables must be `snake_case` and plural (e.g., `apartment_images`). Columns must be `snake_case` and singular (e.g., `image_url`).
+- **Java Classes:** Must use `PascalCase` in singular (e.g., `ApartmentImage`).
+- **Java Attributes/Variables:** Must use `camelCase` (e.g., `imageUrl`).
+
+

@@ -75,6 +75,13 @@ Stores guest reviews/comments. Supports direct submission (requires admin approv
 - `created_at`: TIMESTAMP
 - **Relationship:** Many-to-One with `apartments`.
 
+## 7. Table: `password_reset_tokens`
+Stores short-lived OTP codes for admin password recovery.
+- `id`: BIGSERIAL (Primary Key)
+- `admin_user_id`: BIGINT (Foreign Key -> admin_users.id, ON DELETE CASCADE)
+- `otp_code`: VARCHAR(10) NOT NULL
+- `expires_at`: TIMESTAMP NOT NULL (Set to 8 minutes from creation)
+
 ## Copilot Implementation Instructions:
 1. Generate Spring Boot `@Entity` classes for all tables.
 2. Use `java.time.LocalDate` for `DATE` columns and `java.time.LocalDateTime` for `TIMESTAMP` columns.
